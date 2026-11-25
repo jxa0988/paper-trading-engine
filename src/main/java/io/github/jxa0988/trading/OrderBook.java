@@ -1,6 +1,7 @@
-
 package io.github.jxa0988.trading;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,6 +18,9 @@ public class OrderBook {
 
     // Tracks every order ID accepted by this order book.
     private final Set<String> acceptedOrderIds = new HashSet<>();
+
+    // Tracks orders currently resting in the order book.
+    private final Map<String, Order> restingOrders = new HashMap<>();
 
     // BUY: highest price first, then lowest sequence number
     private final PriorityQueue<Order> bids =
@@ -104,6 +108,7 @@ public class OrderBook {
 
             if (resting.isFilled()) {
                 oppositeSide.poll();
+                restingOrders.remove(resting.getId());
             }
         }
 
@@ -131,6 +136,26 @@ public class OrderBook {
         } else {
             asks.add(order);
         }
+
+        restingOrders.put(order.getId(), order);
+    }
+
+    public boolean cancel(String orderId) {
+        Objects.requireNonNull(orderId, "orderId");
+
+        Order order = restingOrders.remove(orderId);
+
+        if (order == null) {
+            return false;
+        }
+
+        if (order.getSide() == Side.BUY) {
+            bids.remove(order);
+        } else {
+            asks.remove(order);
+        }
+
+        return true;
     }
 
     public Optional<Order> peekBestBid() {

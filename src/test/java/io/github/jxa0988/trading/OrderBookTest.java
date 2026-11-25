@@ -323,4 +323,170 @@ class OrderBookTest {
         assertEquals(10, firstOrder.getRemainingQuantity());
         assertEquals(10, duplicateOrder.getRemainingQuantity());
     }
+
+    @Test
+    void cancelsRestingBuyOrder() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order buy = order("BUY-1", Side.BUY, "100.00", 10, 1);
+
+        book.submitLimit(buy);
+
+        boolean cancelled = book.cancel("BUY-1");
+
+        assertTrue(cancelled);
+        assertTrue(book.peekBestBid().isEmpty());
+    }
+
+    @Test
+    void cancelsRestingSellOrder() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "105.00", 10, 1);
+
+        book.submitLimit(sell);
+
+        boolean cancelled = book.cancel("SELL-1");
+
+        assertTrue(cancelled);
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void returnsFalseWhenCancellingUnknownOrder() {
+        OrderBook book = new OrderBook("AAPL");
+
+        boolean cancelled = book.cancel("UNKNOWN-1");
+
+        assertFalse(cancelled);
+        assertTrue(book.peekBestBid().isEmpty());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void returnsFalseWhenCancellingFilledOrder() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
+        Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
+
+        book.submitLimit(sell);
+        book.submitLimit(buy);
+
+        boolean cancelled = book.cancel("SELL-1");
+
+        assertFalse(cancelled);
+        assertTrue(sell.isFilled());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void returnsFalseWhenCancellingOrderTwice() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order buy = order("BUY-1", Side.BUY, "100.00", 10, 1);
+
+        book.submitLimit(buy);
+
+        boolean firstCancellation = book.cancel("BUY-1");
+        boolean secondCancellation = book.cancel("BUY-1");
+
+        assertTrue(firstCancellation);
+        assertFalse(secondCancellation);
+        assertTrue(book.peekBestBid().isEmpty());
+    }
+
+    @Test
+    void cancellingOrderBelowTopOfQueueDoesNotRemoveBestBid() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order firstBuy = order("BUY-1", Side.BUY, "100.00", 10, 1);
+        Order secondBuy = order("BUY-2", Side.BUY, "99.00", 10, 2);
+
+        book.submitLimit(firstBuy);
+        book.submitLimit(secondBuy);
+
+        boolean cancelled = book.cancel("BUY-2");
+
+        assertTrue(cancelled);
+        assertEquals(firstBuy, book.peekBestBid().orElseThrow());
+        assertEquals(10, firstBuy.getRemainingQuantity());
+
+        boolean secondCancellation = book.cancel("BUY-1");
+
+        assertTrue(secondCancellation);
+        assertTrue(book.peekBestBid().isEmpty());
+    }
+
+    @Test
+    void cancelsPartiallyFilledOrder() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
+        Order buy = order("BUY-1", Side.BUY, "105.00", 4, 2);
+
+        book.submitLimit(sell);
+        book.submitLimit(buy);
+
+        assertEquals(6, sell.getRemainingQuantity());
+
+        boolean cancelled = book.cancel("SELL-1");
+
+        assertTrue(cancelled);
+        assertTrue(book.peekBestAsk().isEmpty());
+        assertEquals(6, sell.getRemainingQuantity());
+    }
+
+    @Test
+    void cancelledOrderCannotBeMatched() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
+
+        book.submitLimit(sell);
+
+        boolean cancelled = book.cancel("SELL-1");
+
+        assertTrue(cancelled);
+
+        Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
+
+        List<Trade> trades = book.submitLimit(buy);
+
+        assertTrue(trades.isEmpty());
+        assertFalse(buy.isFilled());
+        assertEquals(10, buy.getRemainingQuantity());
+
+        assertEquals(buy, book.peekBestBid().orElseThrow());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void rejectsNullOrderIdWhenCancelling() {
+        OrderBook book = new OrderBook("AAPL");
+
+        assertThrows(
+                NullPointerException.class,
+                () -> book.cancel(null)
+        );
+    }
+
+    @Test
+    void rejectsReusingCancelledOrderId() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order firstBuy = order("BUY-1", Side.BUY, "100.00", 10, 1);
+
+        book.submitLimit(firstBuy);
+        assertTrue(book.cancel("BUY-1"));
+
+        Order replacementBuy = order("BUY-1", Side.BUY, "99.00", 10, 2);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> book.submitLimit(replacementBuy)
+        );
+
+        assertTrue(book.peekBestBid().isEmpty());
+    }
 }
