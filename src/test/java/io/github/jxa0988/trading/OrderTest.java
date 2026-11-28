@@ -1,9 +1,7 @@
 package io.github.jxa0988.trading;
 
 import org.junit.jupiter.api.Test;
-
 import java.math.BigDecimal;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrderTest {
@@ -98,4 +96,38 @@ class OrderTest {
         assertThrows(NullPointerException.class, () ->
                 new Order(null, "ACME", Side.BUY, new BigDecimal("100.00"), 10, 1));
     }
+
+    @Test
+    void marketOrderWithPriceIsRejected() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Order("o1", "ACME", Side.BUY, OrderType.MARKET,
+                        new BigDecimal("100.00"), 10, 1));
+    }
+
+    @Test
+    void limitOrderWithNullPriceIsRejected() {
+        assertThrows(NullPointerException.class, () ->
+                new Order("o1", "ACME", Side.BUY, OrderType.LIMIT, null, 10, 1));
+    }
+
+    @Test
+    void sixArgumentConstructorWithNullPriceIsRejected() {
+        assertThrows(NullPointerException.class, () ->
+                new Order("o1", "ACME", Side.BUY, null, 10, 1));
+    }
+
+    @Test
+    void marketOrderIsCreatedWithoutPrice() {
+        Order order = new Order("o1", "ACME", Side.BUY, OrderType.MARKET, null, 10, 1);
+
+        assertEquals(OrderType.MARKET, order.getOrderType());
+        assertNull(order.getPrice());
+        assertEquals(10, order.getRemainingQuantity());
+    }
+
+    @Test
+    void sixArgumentConstructorCreatesLimitOrder() {
+        assertEquals(OrderType.LIMIT, buyOrder(10).getOrderType());
+    }
+
 }

@@ -19,6 +19,9 @@ class OrderBookTest {
         );
     }
 
+    private Order marketOrder(String id, Side side, int quantity, long seq) {
+        return new Order(id, "AAPL", side, OrderType.MARKET, null, quantity, seq);
+    }
 
     // Priority queue tests
     @Test
@@ -28,8 +31,8 @@ class OrderBookTest {
         Order lowBid = order("BID-1", Side.BUY, "99.00", 10, 1);
         Order highBid = order("BID-2", Side.BUY, "101.00", 10, 2);
 
-        book.submitLimit(lowBid);
-        book.submitLimit(highBid);
+        book.submit(lowBid);
+        book.submit(highBid);
 
         assertEquals(highBid, book.peekBestBid().orElseThrow());
     }
@@ -41,8 +44,8 @@ class OrderBookTest {
         Order highAsk = order("ASK-1", Side.SELL, "105.00", 10, 1);
         Order lowAsk = order("ASK-2", Side.SELL, "100.00", 10, 2);
 
-        book.submitLimit(highAsk);
-        book.submitLimit(lowAsk);
+        book.submit(highAsk);
+        book.submit(lowAsk);
 
         assertEquals(lowAsk, book.peekBestAsk().orElseThrow());
     }
@@ -54,8 +57,8 @@ class OrderBookTest {
         Order laterBid = order("BID-2", Side.BUY, "100.00", 10, 2);
         Order earlierBid = order("BID-1", Side.BUY, "100.00", 10, 1);
 
-        book.submitLimit(laterBid);
-        book.submitLimit(earlierBid);
+        book.submit(laterBid);
+        book.submit(earlierBid);
 
         assertEquals(earlierBid, book.peekBestBid().orElseThrow());
     }
@@ -67,8 +70,8 @@ class OrderBookTest {
         Order laterAsk = order("ASK-2", Side.SELL, "105.00", 10, 2);
         Order earlierAsk = order("ASK-1", Side.SELL, "105.00", 10, 1);
 
-        book.submitLimit(laterAsk);
-        book.submitLimit(earlierAsk);
+        book.submit(laterAsk);
+        book.submit(earlierAsk);
 
         assertEquals(earlierAsk, book.peekBestAsk().orElseThrow());
     }
@@ -96,7 +99,7 @@ class OrderBookTest {
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> book.submitLimit(microsoftOrder)
+                () -> book.submit(microsoftOrder)
         );
 
         assertTrue(book.peekBestBid().isEmpty());
@@ -112,8 +115,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
 
-        book.submitLimit(sell);
-        List<Trade> trades = book.submitLimit(buy);
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(1, trades.size());
 
@@ -136,8 +139,8 @@ class OrderBookTest {
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 1);
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 2);
 
-        book.submitLimit(buy);
-        List<Trade> trades = book.submitLimit(sell);
+        book.submit(buy);
+        List<Trade> trades = book.submit(sell);
 
         assertEquals(1, trades.size());
 
@@ -160,8 +163,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 4, 2);
 
-        book.submitLimit(sell);
-        List<Trade> trades = book.submitLimit(buy);
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(1, trades.size());
         assertEquals(4, trades.get(0).quantity());
@@ -181,10 +184,10 @@ class OrderBookTest {
         Order firstSell = order("SELL-1", Side.SELL, "100.00", 5, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 3);
 
-        book.submitLimit(secondSell);
-        book.submitLimit(firstSell);
+        book.submit(secondSell);
+        book.submit(firstSell);
 
-        List<Trade> trades = book.submitLimit(buy);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(2, trades.size());
 
@@ -209,8 +212,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "105.00", 10, 1);
         Order buy = order("BUY-1", Side.BUY, "100.00", 10, 2);
 
-        book.submitLimit(sell);
-        List<Trade> trades = book.submitLimit(buy);
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
 
         assertTrue(trades.isEmpty());
 
@@ -228,8 +231,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "100.00", 4, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
 
-        book.submitLimit(sell);
-        List<Trade> trades = book.submitLimit(buy);
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(1, trades.size());
         assertEquals(4, trades.get(0).quantity());
@@ -249,12 +252,12 @@ class OrderBookTest {
         Order laterSell = order("SELL-2", Side.SELL, "100.00", 10, 2);
         Order earlierSell = order("SELL-1", Side.SELL, "100.00", 10, 1);
 
-        book.submitLimit(laterSell);
-        book.submitLimit(earlierSell);
+        book.submit(laterSell);
+        book.submit(earlierSell);
 
         Order buy = order("BUY-1", Side.BUY, "100.00", 5, 3);
 
-        List<Trade> trades = book.submitLimit(buy);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(1, trades.size());
 
@@ -277,12 +280,12 @@ class OrderBookTest {
         Order secondSell = order("SELL-2", Side.SELL, "101.00", 5, 2);
         Order firstSell = order("SELL-1", Side.SELL, "100.00", 5, 1);
 
-        book.submitLimit(secondSell);
-        book.submitLimit(firstSell);
+        book.submit(secondSell);
+        book.submit(firstSell);
 
         Order buy = order("BUY-1", Side.BUY, "100.50", 10, 3);
 
-        List<Trade> trades = book.submitLimit(buy);
+        List<Trade> trades = book.submit(buy);
 
         assertEquals(1, trades.size());
 
@@ -310,11 +313,11 @@ class OrderBookTest {
         Order firstOrder = order("ORDER-001", Side.SELL, "100.00", 10, 1);
         Order duplicateOrder = order("ORDER-001", Side.BUY, "105.00", 10, 2);
 
-        book.submitLimit(firstOrder);
+        book.submit(firstOrder);
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> book.submitLimit(duplicateOrder)
+                () -> book.submit(duplicateOrder)
         );
 
         assertEquals(firstOrder, book.peekBestAsk().orElseThrow());
@@ -330,7 +333,7 @@ class OrderBookTest {
 
         Order buy = order("BUY-1", Side.BUY, "100.00", 10, 1);
 
-        book.submitLimit(buy);
+        book.submit(buy);
 
         boolean cancelled = book.cancel("BUY-1");
 
@@ -344,7 +347,7 @@ class OrderBookTest {
 
         Order sell = order("SELL-1", Side.SELL, "105.00", 10, 1);
 
-        book.submitLimit(sell);
+        book.submit(sell);
 
         boolean cancelled = book.cancel("SELL-1");
 
@@ -370,8 +373,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
 
-        book.submitLimit(sell);
-        book.submitLimit(buy);
+        book.submit(sell);
+        book.submit(buy);
 
         boolean cancelled = book.cancel("SELL-1");
 
@@ -386,7 +389,7 @@ class OrderBookTest {
 
         Order buy = order("BUY-1", Side.BUY, "100.00", 10, 1);
 
-        book.submitLimit(buy);
+        book.submit(buy);
 
         boolean firstCancellation = book.cancel("BUY-1");
         boolean secondCancellation = book.cancel("BUY-1");
@@ -403,8 +406,8 @@ class OrderBookTest {
         Order firstBuy = order("BUY-1", Side.BUY, "100.00", 10, 1);
         Order secondBuy = order("BUY-2", Side.BUY, "99.00", 10, 2);
 
-        book.submitLimit(firstBuy);
-        book.submitLimit(secondBuy);
+        book.submit(firstBuy);
+        book.submit(secondBuy);
 
         boolean cancelled = book.cancel("BUY-2");
 
@@ -425,8 +428,8 @@ class OrderBookTest {
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
         Order buy = order("BUY-1", Side.BUY, "105.00", 4, 2);
 
-        book.submitLimit(sell);
-        book.submitLimit(buy);
+        book.submit(sell);
+        book.submit(buy);
 
         assertEquals(6, sell.getRemainingQuantity());
 
@@ -443,7 +446,7 @@ class OrderBookTest {
 
         Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
 
-        book.submitLimit(sell);
+        book.submit(sell);
 
         boolean cancelled = book.cancel("SELL-1");
 
@@ -451,7 +454,7 @@ class OrderBookTest {
 
         Order buy = order("BUY-1", Side.BUY, "105.00", 10, 2);
 
-        List<Trade> trades = book.submitLimit(buy);
+        List<Trade> trades = book.submit(buy);
 
         assertTrue(trades.isEmpty());
         assertFalse(buy.isFilled());
@@ -477,14 +480,151 @@ class OrderBookTest {
 
         Order firstBuy = order("BUY-1", Side.BUY, "100.00", 10, 1);
 
-        book.submitLimit(firstBuy);
+        book.submit(firstBuy);
         assertTrue(book.cancel("BUY-1"));
 
         Order replacementBuy = order("BUY-1", Side.BUY, "99.00", 10, 2);
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> book.submitLimit(replacementBuy)
+                () -> book.submit(replacementBuy)
+        );
+
+        assertTrue(book.peekBestBid().isEmpty());
+    }
+
+    // Market order tests
+    @Test
+    void marketBuyFillsCompletelyAgainstRestingSell() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 10, 1);
+        Order buy = marketOrder("BUY-1", Side.BUY, 10, 2);
+
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
+
+        assertEquals(1, trades.size());
+        assertEquals("BUY-1", trades.get(0).buyOrderId());
+        assertEquals("SELL-1", trades.get(0).sellOrderId());
+        assertEquals(new BigDecimal("100.00"), trades.get(0).price());
+        assertEquals(10, trades.get(0).quantity());
+
+        assertTrue(buy.isFilled());
+        assertTrue(sell.isFilled());
+        assertTrue(book.peekBestAsk().isEmpty());
+        assertTrue(book.peekBestBid().isEmpty());
+    }
+
+    @Test
+    void marketBuySweepsMultiplePriceLevels() {
+        OrderBook book = new OrderBook("AAPL");
+
+        // Submit the worse price first.
+        Order secondSell = order("SELL-2", Side.SELL, "101.00", 5, 2);
+        Order firstSell = order("SELL-1", Side.SELL, "100.00", 5, 1);
+        Order buy = marketOrder("BUY-1", Side.BUY, 10, 3);
+
+        book.submit(secondSell);
+        book.submit(firstSell);
+
+        List<Trade> trades = book.submit(buy);
+
+        assertEquals(2, trades.size());
+
+        assertEquals("SELL-1", trades.get(0).sellOrderId());
+        assertEquals(new BigDecimal("100.00"), trades.get(0).price());
+        assertEquals(5, trades.get(0).quantity());
+
+        assertEquals("SELL-2", trades.get(1).sellOrderId());
+        assertEquals(new BigDecimal("101.00"), trades.get(1).price());
+        assertEquals(5, trades.get(1).quantity());
+
+        assertTrue(buy.isFilled());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void marketBuyLargerThanBookIsPartiallyFilledAndRemainderDiscarded() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 5, 1);
+        Order buy = marketOrder("BUY-1", Side.BUY, 10, 2);
+
+        book.submit(sell);
+        List<Trade> trades = book.submit(buy);
+
+        assertEquals(1, trades.size());
+        assertEquals(5, trades.get(0).quantity());
+
+        assertTrue(sell.isFilled());
+        assertFalse(buy.isFilled());
+        assertEquals(5, buy.getRemainingQuantity());
+
+        // The unfilled part is discarded, never rested.
+        assertTrue(book.peekBestBid().isEmpty());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void discardedMarketOrderCannotBeCancelled() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order sell = order("SELL-1", Side.SELL, "100.00", 5, 1);
+        Order buy = marketOrder("BUY-1", Side.BUY, 10, 2);
+
+        book.submit(sell);
+        book.submit(buy);
+
+        assertFalse(book.cancel("BUY-1"));
+    }
+
+    @Test
+    void marketOrderIntoEmptyBookProducesNoTradesAndDoesNotRest() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order buy = marketOrder("BUY-1", Side.BUY, 10, 1);
+
+        List<Trade> trades = book.submit(buy);
+
+        assertTrue(trades.isEmpty());
+        assertEquals(10, buy.getRemainingQuantity());
+        assertTrue(book.peekBestBid().isEmpty());
+        assertTrue(book.peekBestAsk().isEmpty());
+    }
+
+    @Test
+    void marketSellMatchesRestingBuyAtRestingPrice() {
+        OrderBook book = new OrderBook("AAPL");
+
+        Order buy = order("BUY-1", Side.BUY, "100.00", 10, 1);
+        Order sell = marketOrder("SELL-1", Side.SELL, 4, 2);
+
+        book.submit(buy);
+        List<Trade> trades = book.submit(sell);
+
+        assertEquals(1, trades.size());
+        assertEquals("BUY-1", trades.get(0).buyOrderId());
+        assertEquals("SELL-1", trades.get(0).sellOrderId());
+        assertEquals(new BigDecimal("100.00"), trades.get(0).price());
+        assertEquals(4, trades.get(0).quantity());
+
+        assertTrue(sell.isFilled());
+        assertEquals(6, buy.getRemainingQuantity());
+        assertEquals(buy, book.peekBestBid().orElseThrow());
+    }
+
+    @Test
+    void rejectsReusingMarketOrderId() {
+        OrderBook book = new OrderBook("AAPL");
+
+        book.submit(marketOrder("ORDER-1", Side.BUY, 10, 1));
+
+        Order reused = order("ORDER-1", Side.BUY, "100.00", 10, 2);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> book.submit(reused)
         );
 
         assertTrue(book.peekBestBid().isEmpty());

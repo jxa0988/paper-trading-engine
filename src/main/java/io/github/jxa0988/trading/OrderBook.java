@@ -1,16 +1,7 @@
 package io.github.jxa0988.trading;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
-import java.util.PriorityQueue;
-import java.util.Set;
+import java.util.*;
 
 public class OrderBook {
 
@@ -45,7 +36,7 @@ public class OrderBook {
         }
     }
 
-    public List<Trade> submitLimit(Order incoming) {
+    public List<Trade> submit(Order incoming) {
         Objects.requireNonNull(incoming, "incoming");
 
         if (!symbol.equals(incoming.getSymbol())) {
@@ -112,7 +103,8 @@ public class OrderBook {
             }
         }
 
-        if (!incoming.isFilled()) {
+        if (!incoming.isFilled()
+                && incoming.getOrderType() == OrderType.LIMIT) {
             addOrder(incoming);
         }
 
@@ -120,6 +112,10 @@ public class OrderBook {
     }
 
     private boolean crosses(Order incoming, Order resting) {
+
+        if (incoming.getOrderType() == OrderType.MARKET) {
+            return true;
+        }
 
         if (incoming.getSide() == Side.BUY) {
             return incoming.getPrice()
@@ -131,6 +127,9 @@ public class OrderBook {
     }
 
     private void addOrder(Order order) {
+        if (order.getOrderType() == OrderType.MARKET) {
+            throw new IllegalStateException("Market orders cannot be added to the order book");
+        }
         if (order.getSide() == Side.BUY) {
             bids.add(order);
         } else {
