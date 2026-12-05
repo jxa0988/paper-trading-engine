@@ -1,5 +1,5 @@
 
-package io.github.jxa0988.trading;
+package io.github.jxa0988.trading.engine;
 
 import java.math.BigDecimal;
 import java.util.Objects;
