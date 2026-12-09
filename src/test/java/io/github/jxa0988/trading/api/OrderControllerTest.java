@@ -14,8 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,5 +43,52 @@ class OrderControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderId").value("id-1"))
                 .andExpect(jsonPath("$.status").value("RESTING"));
+    }
+
+    @Test
+    void blankSymbolReturns400() throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol":"","side":"BUY","type":"LIMIT","price":100.00,"quantity":10}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        // Validation must reject the request before the service is ever called.
+        verifyNoInteractions(orderService);
+    }
+
+    @Test
+    void zeroQuantityReturns400() throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol":"AAPL","side":"BUY","type":"LIMIT","price":100.00,"quantity":0}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void invalidSideReturns400() throws Exception {
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol":"AAPL","side":"HOLD","type":"LIMIT","price":100.00,"quantity":10}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void serviceRejectionReturns400WithMessage() throws Exception {
+        when(orderService.submit(any(), any(), any(), any(), anyInt()))
+                .thenThrow(new IllegalArgumentException("Unknown symbol: XYZ"));
+
+        mockMvc.perform(post("/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"symbol":"XYZ","side":"BUY","type":"LIMIT","price":100.00,"quantity":10}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Unknown symbol: XYZ"));
     }
 }
